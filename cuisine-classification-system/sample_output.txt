@@ -1,0 +1,148 @@
+======================================================================
+TASK 3: CUISINE CLASSIFICATION
+======================================================================
+
+Dataset loaded: 9551 restaurants
+Original unique primary cuisines: 120
+Classes used for modeling (top 15 + 'Other'): 16
+Features used: ['City_encoded', 'Average Cost for two', 'Price range', 'Has Table booking', 'Has Online delivery', 'Is delivering now', 'Votes', 'Aggregate rating']
+
+Class distribution:
+Cuisine_Target
+North Indian    2992
+Other           1528
+Chinese          855
+Fast Food        672
+Bakery           621
+Cafe             617
+American         278
+South Indian     262
+Mithai           246
+Street Food      236
+Continental      235
+Italian          234
+Pizza            232
+Mughlai          215
+Ice Cream        178
+Desserts         150
+Name: count, dtype: int64
+
+Train set: 7640 rows | Test set: 1911 rows
+
+======================================================================
+Logistic Regression - Overall Performance
+======================================================================
+Accuracy:            0.334
+Precision (weighted): 0.160
+Recall (weighted):    0.334
+F1-score (weighted):  0.207
+
+----------------------------------------------------------------------
+Logistic Regression - Per-Cuisine Classification Report
+----------------------------------------------------------------------
+              precision  recall  f1-score  support
+North Indian      0.332   0.893     0.484    599.0
+Other             0.349   0.337     0.343    306.0
+Chinese           0.000   0.000     0.000    171.0
+Fast Food         0.000   0.000     0.000    135.0
+Bakery            0.000   0.000     0.000    124.0
+Cafe              0.000   0.000     0.000    123.0
+American          0.000   0.000     0.000     56.0
+South Indian      0.000   0.000     0.000     52.0
+Mithai            0.000   0.000     0.000     49.0
+Street Food       0.000   0.000     0.000     47.0
+Continental       0.000   0.000     0.000     47.0
+Italian           0.000   0.000     0.000     47.0
+Pizza             0.000   0.000     0.000     46.0
+Mughlai           0.000   0.000     0.000     43.0
+Ice Cream         0.000   0.000     0.000     36.0
+Desserts          0.000   0.000     0.000     30.0
+
+======================================================================
+Random Forest - Overall Performance
+======================================================================
+Accuracy:            0.331
+Precision (weighted): 0.276
+Recall (weighted):    0.331
+F1-score (weighted):  0.292
+
+----------------------------------------------------------------------
+Random Forest - Per-Cuisine Classification Report
+----------------------------------------------------------------------
+              precision  recall  f1-score  support
+North Indian      0.436   0.678     0.530    599.0
+Other             0.385   0.412     0.398    306.0
+Chinese           0.124   0.088     0.103    171.0
+Fast Food         0.126   0.081     0.099    135.0
+Bakery            0.129   0.089     0.105    124.0
+Cafe              0.228   0.187     0.205    123.0
+American          0.263   0.179     0.213     56.0
+South Indian      0.111   0.038     0.057     52.0
+Mithai            0.167   0.122     0.141     49.0
+Street Food       0.172   0.106     0.132     47.0
+Continental       0.125   0.085     0.101     47.0
+Italian           0.200   0.085     0.119     47.0
+Pizza             0.154   0.087     0.111     46.0
+Mughlai           0.000   0.000     0.000     43.0
+Ice Cream         0.115   0.083     0.097     36.0
+Desserts          0.080   0.067     0.073     30.0
+
+======================================================================
+Random Forest - Feature Importance
+======================================================================
+Votes                   0.388
+Average Cost for two    0.217
+Aggregate rating        0.202
+City_encoded            0.124
+Price range             0.034
+Has Online delivery     0.022
+Has Table booking       0.011
+Is delivering now       0.002
+
+======================================================================
+MODEL COMPARISON SUMMARY
+======================================================================
+                     accuracy  precision  recall     f1
+Logistic Regression     0.334      0.160   0.334  0.207
+Random Forest           0.331      0.276   0.331  0.292
+
+======================================================================
+BASELINE CHECK
+======================================================================
+Naive 'always predict North Indian' baseline accuracy: 0.313
+Both models are compared against this baseline below.
+
+======================================================================
+CHALLENGES & BIASES OBSERVED
+======================================================================
+
+1. Severe class imbalance: 'North Indian' alone accounts for
+   2992 of 9551 restaurants
+   (31.3%), while dozens of
+   cuisines have fewer than 10 examples. A naive model that always
+   predicts 'North Indian' would already score 31.3% accuracy -
+   both trained models here are evaluated against that baseline.
+   Note: class_weight='balanced' was tested and made Logistic
+   Regression noticeably WORSE (0.082 vs 0.334 accuracy) on
+   this data, since these features only weakly separate cuisines to
+   begin with - forcing balance amplified noise more than signal.
+2. Cuisine labels were collapsed into 15 top classes + 'Other'
+   because most of the 120 original cuisines had
+   too few samples for reliable train/test splitting.
+3. Restaurants with multiple listed cuisines were labeled only by their
+   FIRST cuisine, which is a simplification — a restaurant serving both
+   'North Indian' and 'Chinese' is only counted as 'North Indian'.
+4. City and location fields carry indirect cultural signal (e.g. certain
+   cities skew toward certain cuisines), which can leak regional bias
+   into predictions rather than reflecting true cuisine-defining
+   attributes like ingredients or preparation style, which aren't in
+   this dataset.
+5. None of the available features (cost, votes, rating, booking/delivery
+   options, city) directly describe a restaurant's food - they're proxies
+   at best. This caps how well any model can do here; text-based
+   features (e.g. restaurant name, menu items) would likely help far
+   more than tuning the current numeric features further.
+
+======================================================================
+Cuisine classification analysis complete.
+======================================================================
