@@ -1,103 +1,81 @@
 # Restaurant Cuisine Classification
 
-A multi-class classification model that predicts a restaurant's primary cuisine from its attributes (location, cost, price range, service options, and popularity signals). Built as part of the **Cognifyz Technologies Machine Learning Internship** (Task 3).
+Multi-class machine learning project that predicts a restaurant's primary cuisine from location, pricing, service, popularity, and rating attributes.
 
-## Objective
+## Project Overview
 
-Develop and evaluate a machine learning model that classifies restaurants by cuisine, then analyze where the model performs well or poorly across different cuisines and why.
+Built for the Cognifyz Technologies Machine Learning Internship (Task 3). The dataset contains more than 120 primary-cuisine labels, so the current experiment keeps the 15 most frequent cuisines and groups the remaining classes into `Other`, producing 16 modeling classes.
 
-## Dataset
+## Pipeline
 
-- **Source:** `data/Dataset.csv`
-- **Size:** 9,551 restaurants
-- **Target:** `Primary_Cuisine` — the first cuisine listed in the `Cuisines` field for each restaurant (e.g. `"French, Japanese, Desserts"` → `"French"`)
+- Clean missing values.
+- Encode service flags as binary features.
+- Encode city information.
+- Use an 80/20 stratified train/test split.
+- Train Logistic Regression and Random Forest classifiers.
+- Compare against a majority-class baseline.
+- Report accuracy, weighted precision, weighted recall, weighted F1, per-class metrics, and feature importance.
 
-## Approach
+## Current Results
 
-1. **Preprocessing**
-   - Missing `Cuisines` filled with `"Unknown"`.
-   - `Has Table booking`, `Has Online delivery`, `Is delivering now` encoded from Yes/No to 1/0.
-   - `City` label-encoded.
+| Model | Accuracy | Weighted F1 |
+|---|---:|---:|
+| Majority baseline | 31.3% | — |
+| Logistic Regression | 33.4% | 20.7% |
+| Random Forest | 33.1% | 29.2% |
 
-2. **Target Simplification**
-   - The dataset contains 120+ distinct primary cuisines, most with only a handful of examples — too sparse to classify reliably.
-   - Kept the **15 most frequent cuisines** and grouped everything else into an `"Other"` bucket, giving 16 usable classes.
+The results show that the current tabular features provide only limited information about cuisine. This is an important project finding, not a result to hide: cuisine is fundamentally related to food/menu information that is not represented well by the current columns.
 
-3. **Features Used** (deliberately excludes anything derived from `Cuisines` itself, to avoid leaking the target):
-   - City (encoded), Average Cost for two, Price range, Has Table booking, Has Online delivery, Is delivering now, Votes, Aggregate rating
+## Main Limitations
 
-4. **Train / Test Split**
-   - 80/20 stratified split so every cuisine class is proportionally represented in both sets.
+- Strong class imbalance.
+- 120+ cuisines reduced to 16 classes.
+- Only the first cuisine is used as the target label.
+- No menu, dish, ingredient, or food-description text is available.
+- Current models only modestly outperform the majority baseline.
 
-5. **Models Trained**
-   - Logistic Regression (with feature scaling)
-   - Random Forest Classifier
+## Tech Stack
 
-6. **Evaluation**
-   - Accuracy, weighted precision, weighted recall, weighted F1
-   - Per-cuisine classification report (precision/recall/F1/support for each class)
-   - Random Forest feature importances
-   - Compared against a naive "always predict the majority class" baseline
-
-## Results
-
-| Model | Accuracy | Precision (weighted) | Recall (weighted) | F1 (weighted) |
-|---|---|---|---|---|
-| Naive majority-class baseline | 0.313 | – | – | – |
-| Logistic Regression | 0.334 | 0.160 | 0.334 | 0.207 |
-| Random Forest | 0.331 | 0.276 | 0.331 | 0.292 |
-
-**Feature importance (Random Forest):** Votes (0.361) and Average Cost for two (0.221) and Aggregate rating (0.209) were the strongest predictors — City contributed less (0.123), and service-option flags (table booking, online delivery, delivering now) contributed almost nothing.
-
-Full per-cuisine breakdown is in `sample_output.txt`.
-
-## Challenges & Biases Identified
-
-1. **Severe class imbalance** — "North Indian" alone makes up ~31% of the dataset, so a model that always guesses "North Indian" already scores 31.3% accuracy. Both trained models are evaluated against that baseline rather than in isolation.
-2. **`class_weight='balanced'` made things worse, not better** — it was tested on Logistic Regression and dropped accuracy to 0.082 (far below baseline) because the available features only weakly separate cuisines to begin with; forcing class balance amplified noise rather than signal. This is documented in the script rather than silently discarded.
-3. **120 cuisines collapsed to 16** — necessary for a reliable train/test split, but it hides fine-grained distinctions (e.g. all "Thai", "Lebanese", "Mediterranean" restaurants fold into "Other").
-4. **First-cuisine-only labeling** — a restaurant serving "North Indian, Chinese" is labeled only "North Indian", discarding real multi-cuisine information.
-5. **Feature ceiling** — none of the available columns describe the actual food (ingredients, dish names, menu text). Cost, rating, and votes are proxies at best. This caps achievable accuracy; text-based features (restaurant name, menu items) would likely help more than further tuning these numeric features.
+Python · pandas · NumPy · scikit-learn
 
 ## Project Structure
 
-```
+```text
 cuisine-classification-system/
 ├── data/
-│   └── Dataset.csv              # Restaurant dataset
-├── cuisine_classification.py    # Main script: preprocessing, training, evaluation
-├── sample_output.txt            # Full captured output from a run
+│   └── Dataset.csv
+├── cuisine_classification.py
+├── sample_output.txt
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## How to Run
+## Run Locally
 
 ```bash
-# 1. Install dependencies
 pip install -r requirements.txt
-
-# 2. Run training + evaluation
 python cuisine_classification.py
 ```
 
-## Tech Stack
+## Recommended Next Improvements
 
-- Python
-- pandas, NumPy
-- scikit-learn (`LogisticRegression`, `RandomForestClassifier`, `LabelEncoder`, `StandardScaler`, classification metrics)
+### Priority 1 — Add text features
+Use TF-IDF on restaurant names, cuisine text, or menu descriptions when available. This is the most meaningful upgrade because the current tabular features do not describe the food itself.
 
-## Possible Improvements
+### Priority 2 — Multi-label classification
+Predict every cuisine served by a restaurant instead of selecting only the first cuisine.
 
-- Add text-based features from restaurant name or menu descriptions (e.g. TF-IDF).
-- Multi-label classification (predict *all* listed cuisines per restaurant, not just the first).
-- Try gradient boosting (XGBoost/LightGBM) for a stronger baseline than Random Forest.
-- Collect richer features (ingredients, dish tags) if available from a future data source.
+### Priority 3 — Better imbalance handling
+Compare macro-F1, class-specific recall, class weights, and resampling rather than relying mainly on accuracy.
+
+### Priority 4 — Stronger models
+Benchmark tuned Random Forest and gradient-boosting models after the feature representation is improved.
+
+## Resume Description
+
+**Restaurant Cuisine Classification | Python, scikit-learn** — Built and evaluated a 16-class cuisine classifier with stratified validation, Logistic Regression and Random Forest models, class-imbalance analysis, per-class metrics, and feature-importance interpretation.
 
 ## Author
 
-**Jeeva Karnan** — B.Tech, Artificial Intelligence and Data Science
-Cognifyz Technologies ML Internship — Task 3: Cuisine Classification
-
-#cognifyz #cognifyzTech #cognifyzTechnologies
+**Jeeva Karnan** · B.Tech Artificial Intelligence & Data Science
